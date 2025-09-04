@@ -1,0 +1,105 @@
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
+using System;
+using System.Collections.Generic;
+
+namespace CRM.Common
+{
+    public static class CrmServiceHelper<T> where T : Entity
+    {
+        /// <summary>
+        /// Create a record
+        /// </summary>
+        public static Guid Create(IOrganizationService service, T entity, ITracingService tracing = null)
+        {
+            try
+            {
+                var id = service.Create(entity);
+                tracing?.Trace($"[{typeof(T).Name}] Created with Id: {id}");
+                return id;
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace($"Error Creating [{typeof(T).Name}] : {ex}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Update a record
+        /// </summary>
+        public static void Update(IOrganizationService service, T entity, ITracingService tracing = null)
+        {
+            try
+            {
+                service.Update(entity);
+                tracing?.Trace($"[{typeof(T).Name}] Updated. Id: {entity.Id}");
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace($"Error Updating [{typeof(T).Name}] : {ex}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Delete a record
+        /// </summary>
+        public static void Delete(IOrganizationService service, Guid id, ITracingService tracing = null)
+        {
+            try
+            {
+                var logicalName = Activator.CreateInstance<T>().LogicalName;
+                service.Delete(logicalName, id);
+                tracing?.Trace($"[{typeof(T).Name}] Deleted. Id: {id}");
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace($"Error Deleting [{typeof(T).Name}] : {ex}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Retrieve a record by Id
+        /// </summary>
+        public static T Retrieve(IOrganizationService service, Guid id, ColumnSet columns, ITracingService tracing = null)
+        {
+            try
+            {
+                var logicalName = Activator.CreateInstance<T>().LogicalName;
+                var entity = (T)service.Retrieve(logicalName, id, columns);
+                tracing?.Trace($"[{typeof(T).Name}] Retrieved. Id: {id}");
+                return entity;
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace($"Error Retrieving [{typeof(T).Name}] : {ex}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Retrieve multiple records using a query
+        /// </summary>
+        public static List<T> RetrieveMultiple(IOrganizationService service, QueryBase query, ITracingService tracing = null)
+        {
+            try
+            {
+                var results = service.RetrieveMultiple(query);
+                var list = new List<T>();
+                foreach (var entity in results.Entities)
+                {
+                    list.Add(entity.ToEntity<T>());
+                }
+                tracing?.Trace($"[{typeof(T).Name}] Retrieved {list.Count} records.");
+                return list;
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace($"Error RetrievingMultiple [{typeof(T).Name}] : {ex}");
+                throw;
+            }
+        }
+    }
+}
